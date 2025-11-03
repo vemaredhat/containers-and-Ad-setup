@@ -1,0 +1,51 @@
+Conatiners installation
+______________________________________
+
+git clone -b build_ansible_opts https://github.com/spoore1/sssd-ci-containers
+pushd sssd-ci-containers
+
+cat > .env <<EOF
+REGISTRY=localhost/sssd
+TAG=fedora-42
+EOF
+
+sudo make down
+sudo make build BASE_IMAGE="registry.fedoraproject.org/fedora:42-x86_64" TAG="fedora-42" \
+    ANSIBLE_OPTS="--extra-vars virt_smartcard=yes"
+
+sudo make up
+cd ~/sssd-ci-containers/src
+vagrant up
+-----------
+Stop AD
+vagrant down
+---------------
+Remove AD
+vagrant destroy
+
+Ad setup
+_______________________________
+
+
+# Add the following to ~/.bashrc and 'source ~/.bashrc'
+function vagrant {
+dir="${VAGRANT_HOME:-$HOME/.vagrant.d}"
+mkdir -p "$dir/"{boxes,data,tmp}
+
+podman run -it --rm \
+    -e LIBVIRT_DEFAULT_URI \
+    -v /var/run/libvirt/:/var/run/libvirt/ \
+    -v "$dir/boxes:/vagrant/boxes" \
+    -v "$dir/data:/vagrant/data" \
+    -v "$dir/tmp:/vagrant/tmp" \
+    -v $(realpath "${PWD}"):${PWD} \
+    -w $(realpath "${PWD}") \
+    --network host \
+    --security-opt label=disable \
+    quay.io/sssd/vagrant:latest \
+    vagrant $@
+}
+_________________________________________________
+
+
+
